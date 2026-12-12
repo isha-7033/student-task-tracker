@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Task Tracker</title>
+<style>
+  body{margin:0 auto;max-width:640px;padding:24px 16px;font-family:"Trebuchet MS",sans-serif;background:#eef3ef;color:#17324d}
+  h1{font-size:2rem}
+  form{display:grid;gap:8px}
+  input,button{font:inherit;padding:10px;border:1px solid #9db2a6;border-radius:6px}
+  button{background:#17324d;color:#fff;cursor:pointer}
+  li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #9db2a6}
+  ul{list-style:none;padding:0}
+</style>
+</head>
+<body>
+<h1>Student Task Tracker</h1>
+<form id="form">
+  <input name="title" placeholder="Task, e.g. DBMS assignment" aria-label="Task" required>
+  <input name="subject" placeholder="Subject" aria-label="Subject">
+  <input name="dueDate" type="date" aria-label="Due date">
+  <button>Add task</button>
+</form>
+<ul id="list"></ul>
+<script>
+const form = document.getElementById('form'), list = document.getElementById('list');
+
+async function load() {
+  const tasks = await (await fetch('/api/tasks')).json();
+  list.replaceChildren(...tasks.map(t => {
+    const li = document.createElement('li'), text = document.createElement('span'), del = document.createElement('button');
+    text.textContent = [t.title, t.subject, t.dueDate].filter(Boolean).join(', ');
+    del.textContent = 'Delete';
+    del.onclick = async () => { await fetch('/api/tasks/' + t.id, {method: 'DELETE'}); load(); };
+    li.append(text, del);
+    return li;
+  }));
+  if (!tasks.length) list.textContent = 'No tasks yet. Add your first one above.';
+}
+
+form.onsubmit = async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  if (!data.dueDate) data.dueDate = null;
+  await fetch('/api/tasks', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)});
+  form.reset();
+  load();
+};
+load();
+</script>
+</body>
+</html>
